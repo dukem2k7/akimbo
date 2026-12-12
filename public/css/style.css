@@ -1,0 +1,172 @@
+/* akimbo — ui modelled on counter-strike beta (half-life won menu, vgui panels, hud sprites)
+   and gta iii (top-right cluster, radar, help box, big outlined messages). */
+:root {
+  --cs: rgba(255, 160, 0, 0.88);           /* half-life hud orange */
+  --cs-dim: rgba(255, 160, 0, 0.45);
+  --vg-bg: rgba(0, 0, 0, 0.78);             /* vgui panel */
+  --vg-line: rgba(255, 168, 40, 0.55);
+  --vg-text: #ffb22e;
+  --hl-item: #d8d8d0;
+  --gta-clock: #e8dcc0;
+  --gta-money: #6a8cb4;
+  --gta-out: 2px 2px 0 #000, -1px -1px 0 #000, 1px -1px 0 #000, -1px 1px 0 #000, 0 2px 0 #000, 2px 0 0 #000;
+  --font: "Trebuchet MS", "Lucida Grande", "Lucida Sans Unicode", "Lucida Sans", Tahoma, sans-serif;
+}
+* { box-sizing: border-box; text-transform: lowercase !important; }
+input::placeholder { text-transform: lowercase; }
+html, body { margin: 0; height: 100%; overflow: hidden; background: #000; color: #e6e6e0; font-family: var(--font); user-select: none; }
+canvas#game { position: fixed; inset: 0; width: 100vw; height: 100vh; display: block; cursor: crosshair; }
+.hidden { display: none !important; }
+button { font: inherit; cursor: pointer; }
+.dim { color: #9a9a92; }
+.err { position: fixed; left: 64px; bottom: 90px; color: #ff6a50; font-weight: bold; text-shadow: 1px 1px 0 #000; }
+
+/* ------------------------------------------------ screens */
+.screen { position: fixed; inset: 0; z-index: 20; }
+#menu, #pause { background: linear-gradient(90deg, rgba(0, 0, 0, 0.82) 0%, rgba(0, 0, 0, 0.45) 42%, rgba(0, 0, 0, 0.05) 75%); }
+.screen.overlay, #lobby { display: flex; align-items: center; justify-content: center; background: rgba(0, 0, 0, 0.35); z-index: 30; }
+
+/* half-life won style main menu */
+.hl-logo { position: absolute; left: 64px; top: 56px; font-weight: bold; font-size: 64px; letter-spacing: -1px; line-height: 1;
+  color: #f2f2ec; text-shadow: 3px 3px 0 #000, 0 0 18px rgba(0, 0, 0, 0.6); }
+.hl-logo .w2 { color: RoyalBlue; }
+.hl-logo .sub { font-size: 14px; letter-spacing: 6px; color: #a8a8a0; margin-top: 6px; text-shadow: 1px 1px 0 #000; }
+.hl-logo.small { font-size: 44px; }
+.hl-menu { position: absolute; left: 64px; top: 200px; display: flex; flex-direction: column; gap: 4px; }
+.hl-menu button { background: none; border: none; text-align: left; padding: 3px 0; font-size: 21px; font-weight: bold; color: var(--hl-item);
+  text-shadow: 2px 2px 0 #000; letter-spacing: 0.5px; }
+.hl-menu button:hover, .hl-menu button.on { color: #fff; }
+.hl-menu button:hover::before, .hl-menu button.on::before { content: '» '; color: #ff9c1a; }
+.hl-desc { position: absolute; left: 64px; bottom: 56px; font-size: 14px; color: #c8c8c0; text-shadow: 1px 1px 0 #000; max-width: 520px; }
+.hl-ver { position: absolute; right: 14px; bottom: 10px; font-size: 11px; color: #777; }
+
+/* vgui panels */
+.vgui { background: var(--vg-bg); border: 1px solid var(--vg-line); color: var(--vg-text); box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.6); }
+.panel { position: absolute; left: 360px; top: 190px; width: 560px; }
+.panel.wide { width: 640px; }
+.screen.overlay .panel, #lobby .panel { position: relative; left: auto; top: auto; }
+.vg-title { display: flex; justify-content: space-between; align-items: baseline; padding: 10px 16px 8px; font-size: 22px; font-weight: bold; color: var(--vg-text);
+  border-bottom: 1px solid var(--vg-line); }
+.vg-title .dim { font-size: 13px; font-weight: normal; }
+.vg-body { display: flex; gap: 18px; padding: 14px 16px 16px; }
+.vg-body.col { flex-direction: column; gap: 10px; }
+.vg-col { display: flex; flex-direction: column; gap: 6px; min-width: 210px; }
+.vg-info { flex: 1; font-size: 14px; line-height: 1.5; color: #e8c890; border-left: 1px solid rgba(255, 168, 40, 0.25); padding-left: 16px; }
+.vg-info p { margin: 0 0 10px; }
+.vg-info h3 { margin: 10px 0 4px; font-size: 18px; color: var(--vg-text); }
+.vg-btn { display: flex; align-items: center; gap: 10px; text-align: left; background: rgba(0, 0, 0, 0.4); border: 1px solid rgba(255, 168, 40, 0.35); color: var(--vg-text);
+  padding: 6px 10px; font-size: 16px; font-weight: bold; }
+.vg-btn b { display: inline-block; width: 16px; color: #fff; }
+.vg-btn:hover, .vg-btn.on { background: rgba(255, 160, 0, 0.22); border-color: var(--vg-text); color: #fff; }
+.vg-sep { height: 6px; }
+.vg-row { display: flex; gap: 10px; }
+.vg-seg { display: flex; align-items: center; gap: 3px; font-size: 13px; color: #e8c890; margin: 2px 0 4px; }
+.vg-seg span { margin-right: 6px; }
+.vg-seg button { background: rgba(0, 0, 0, 0.5); color: #e8c890; border: 1px solid rgba(255, 168, 40, 0.35); padding: 2px 9px; font-size: 13px; font-weight: bold; }
+.vg-seg button.on { background: rgba(255, 160, 0, 0.75); color: #000; }
+.vgui input, .vgui select { font: inherit; background: rgba(0, 0, 0, 0.6); color: #fff; border: 1px solid rgba(255, 168, 40, 0.5); padding: 5px 8px; outline: none; }
+.vgui input:focus { border-color: #ffb22e; }
+#in-code { font-size: 26px; letter-spacing: 6px; text-align: center; width: 100%; }
+.vg-name { display: flex; align-items: center; gap: 8px; font-size: 14px; color: #e8c890; }
+.vg-name input { flex: 1; }
+.code { font-size: 72px; font-weight: bold; letter-spacing: 12px; color: #fff; text-shadow: 3px 3px 0 #000; user-select: text; }
+.settings-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px 24px; font-size: 14px; color: #e8c890; }
+.settings-grid label { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+.settings-grid label.wide { grid-column: 1 / -1; }
+.settings-grid label.wide input { flex: 1; }
+.settings-grid output { width: 36px; text-align: right; color: #fff; }
+input[type=range] { flex: 1; accent-color: #ff9c1a; border: none; padding: 0; background: none; }
+input[type=checkbox] { accent-color: #ff9c1a; width: 16px; height: 16px; }
+table.keys { border-collapse: collapse; font-size: 14px; color: #e8c890; }
+table.keys td { padding: 4px 10px; }
+table.keys td:nth-child(odd) { color: #fff; font-weight: bold; text-align: right; }
+
+/* gta iii loading screen */
+#loading { background: #000; }
+.load-art { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; font-size: 120px; font-weight: bold; color: #e9e9e2;
+  background: radial-gradient(ellipse at 50% 45%, #3a4250 0%, #12151a 70%); text-shadow: 6px 6px 0 #000; letter-spacing: -3px; }
+.load-art .w2 { color: RoyalBlue; }
+.load-bottom { position: absolute; left: 0; right: 0; bottom: 48px; display: flex; flex-direction: column; align-items: center; gap: 8px; }
+.load-bar { width: 46%; height: 12px; background: #2a1a10; border: 2px solid #000; }
+.load-bar i { display: block; height: 100%; width: 0; background: linear-gradient(#e9873a, #a8461a); transition: width 0.2s; }
+#load-text { margin: 0; font-size: 14px; color: #bbb; text-shadow: 1px 1px 0 #000; }
+
+/* ------------------------------------------------ HUD */
+#hud { position: fixed; inset: 0; pointer-events: none; z-index: 10; font-weight: bold; }
+
+/* counter-strike crosshair (dynamic, green, no dot) */
+#crosshair { position: absolute; left: 50%; top: 50%; --gap: 5px; }
+#crosshair .ch { position: absolute; background: rgba(50, 250, 50, 0.9); }
+#crosshair .t, #crosshair .b { width: 2px; height: 7px; left: -1px; }
+#crosshair .l, #crosshair .r { height: 2px; width: 7px; top: -1px; }
+#crosshair .t { top: calc(-7px - var(--gap)); } #crosshair .b { top: var(--gap); }
+#crosshair .l { left: calc(-7px - var(--gap)); } #crosshair .r { left: var(--gap); }
+#crosshair.scoped { display: none; }
+#hitmarker { position: absolute; left: 50%; top: 50%; opacity: 0; }
+#hitmarker.on { opacity: 1; }
+#hitmarker i { position: absolute; width: 8px; height: 2px; background: #fff; }
+#hitmarker i:nth-child(1) { transform: translate(-14px, -10px) rotate(45deg); } #hitmarker i:nth-child(2) { transform: translate(6px, -10px) rotate(-45deg); }
+#hitmarker i:nth-child(3) { transform: translate(-14px, 8px) rotate(-45deg); } #hitmarker i:nth-child(4) { transform: translate(6px, 8px) rotate(45deg); }
+#hitmarker.head i { background: #ff3020; }
+/* half-life pain indicators: red bars on the side you were hit from */
+#pain i { position: absolute; opacity: 0; transition: opacity 0.8s; background: radial-gradient(ellipse at center, rgba(255, 20, 0, 0.75), rgba(255, 20, 0, 0) 70%); }
+#pain i.on { opacity: 1; transition: none; }
+#pain .pt { left: 35%; right: 35%; top: 22%; height: 28px; } #pain .pb { left: 35%; right: 35%; bottom: 22%; height: 28px; }
+#pain .pl { top: 35%; bottom: 35%; left: 30%; width: 28px; } #pain .pr { top: 35%; bottom: 35%; right: 30%; width: 28px; }
+
+/* gta iii status cluster — colours from the original hud (re3: clock 194,165,120 · money 89,115,150 · health 186,101,50) */
+#gta { position: absolute; top: 20px; right: 24px; display: flex; align-items: flex-start; gap: 12px; }
+.gta-text { text-align: right; display: flex; flex-direction: column; align-items: flex-end; gap: 2px; padding-top: 2px; }
+#gta-clock { font-size: 34px; color: rgb(194, 165, 120); text-shadow: var(--gta-out); letter-spacing: 1px; line-height: 1; }
+#gta-money { font-size: 30px; color: rgb(89, 115, 150); text-shadow: var(--gta-out); letter-spacing: 1px; line-height: 1.05; }
+#gta-health { font-size: 30px; color: rgb(186, 101, 50); text-shadow: var(--gta-out); line-height: 1.05; display: flex; align-items: center; gap: 4px; }
+#gta-health .heart { font-size: 26px; }
+#gta-health.flash { animation: gtaflash 0.5s steps(2) 2; }
+#gta-health.low { animation: gtaflash 0.9s steps(2) infinite; }
+@keyframes gtaflash { 50% { opacity: 0; } }
+.gta-weapon { display: flex; flex-direction: column; align-items: center; }
+#wicon { width: 96px; height: 96px; filter: drop-shadow(2px 2px 0 rgba(0, 0, 0, 0.7)); }
+#gta-ammo { font-size: 17px; color: #fff; text-shadow: var(--gta-out); margin-top: -6px; }
+/* gta iii mission counters */
+#gta-counters { position: absolute; top: 152px; right: 24px; display: flex; flex-direction: column; align-items: flex-end; gap: 2px; }
+#gta-counters .ctr { display: flex; gap: 14px; font-size: 24px; color: rgb(194, 165, 120); text-shadow: var(--gta-out); }
+#gta-counters .lbl { min-width: 70px; text-align: left; }
+#gta-counters .ctr.urgent { color: rgb(200, 60, 40); }
+
+/* gta iii help box */
+#helpbox { position: absolute; left: 24px; top: 22px; max-width: 360px; padding: 12px 14px; background: rgba(0, 0, 0, 0.62); color: #e8e8e0; font-size: 16px; line-height: 1.35;
+  font-weight: normal; border-radius: 2px; }
+/* half-life weapon selection */
+#wsel { position: absolute; left: 24px; top: 22px; display: flex; gap: 6px; }
+#wsel .slot { display: flex; flex-direction: column; gap: 4px; }
+#wsel .num { width: 22px; height: 22px; display: flex; align-items: center; justify-content: center; background: var(--cs-dim); color: #000; font-size: 15px; mix-blend-mode: screen; }
+#wsel .it { width: 130px; height: 52px; border: 2px solid var(--cs-dim); background: rgba(255, 160, 0, 0.08); display: flex; align-items: center; justify-content: center; }
+#wsel .it.on { border-color: var(--cs); background: rgba(255, 160, 0, 0.22); }
+#wsel img { height: 46px; filter: sepia(1) saturate(4) hue-rotate(-12deg) brightness(1.1); opacity: 0.85; }
+
+/* half-life centre print + gta big text */
+#centerprint { position: absolute; top: 34%; left: 0; right: 0; text-align: center; font-size: 18px; color: #fff; text-shadow: 1px 1px 0 #000; font-weight: normal; }
+#gtabig { position: absolute; top: 40%; left: 0; right: 0; text-align: center; transform: translateY(-50%); }
+#gtabig-main { font-size: clamp(48px, 8vw, 104px); color: #e8c252; text-shadow: 4px 4px 0 #000, -2px -2px 0 #000, 2px -2px 0 #000, -2px 2px 0 #000; letter-spacing: 1px; }
+#gtabig-main.red { color: #c8281e; } #gtabig-main.white { color: #f0f0e8; }
+#gtabig-sub { font-size: 26px; color: #f0f0e8; text-shadow: var(--gta-out); margin-top: 4px; }
+#gtatitle { position: absolute; bottom: 24%; left: 0; right: 0; text-align: center; font-size: clamp(34px, 5vw, 60px); color: #d8d2c0; text-shadow: var(--gta-out); opacity: 0; transition: opacity 0.6s; }
+#gtatitle.on { opacity: 1; }
+
+/* gta iii radar */
+#radar { position: absolute; left: 22px; bottom: 18px; width: 190px; height: 190px; }
+#spectate { position: absolute; bottom: 120px; left: 0; right: 0; text-align: center; font-size: 18px; color: #fff; text-shadow: var(--gta-out); }
+
+/* counter-strike scoreboard */
+#scoreboard { position: fixed; left: 50%; top: 16%; transform: translateX(-50%); z-index: 15; width: min(720px, 90vw); pointer-events: none; }
+#scoreboard table { width: 100%; border-collapse: collapse; font-size: 15px; margin: 4px 0 10px; }
+#scoreboard th { text-align: left; padding: 6px 14px; color: #ffb22e; font-size: 13px; border-bottom: 1px solid rgba(255, 168, 40, 0.3); }
+#scoreboard td { padding: 5px 14px; }
+#scoreboard tr.me td { color: #99ccff; } #scoreboard tr.them td { color: #ff7a6a; }
+#scoreboard td.r, #scoreboard th.r { text-align: right; }
+
+@media (max-width: 900px) {
+  .panel { left: 40px; top: 300px; width: calc(100vw - 80px); }
+  #radar { width: 130px; height: 130px; }
+  #wicon { width: 64px; height: 64px; } #gta-clock { font-size: 26px; } #gta-money, #gta-health { font-size: 22px; } #gta-counters { top: 116px; } #gta-counters .ctr { font-size: 18px; }
+}

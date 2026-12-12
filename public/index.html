@@ -1,0 +1,190 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>akimbo — 1v1 snow city</title>
+<link rel="icon" href="assets/icons/ak47.png">
+<link rel="stylesheet" href="css/style.css">
+<script type="importmap">{ "imports": { "three": "./vendor/three.module.js" } }</script>
+</head>
+<body>
+<canvas id="game"></canvas>
+
+<!-- ============================== HUD (counter-strike beta + gta iii) -->
+<div id="hud" class="hidden">
+  <!-- counter-strike: crosshair, hit feedback, pain indicators -->
+  <div id="crosshair"><i class="ch t"></i><i class="ch b"></i><i class="ch l"></i><i class="ch r"></i></div>
+  <div id="hitmarker"><i></i><i></i><i></i><i></i></div>
+  <div id="pain"><i class="pt"></i><i class="pb"></i><i class="pl"></i><i class="pr"></i></div>
+
+  <!-- gta iii: status cluster (top right) -->
+  <div id="gta">
+    <div class="gta-text">
+      <div id="gta-clock">14:00</div>
+      <div id="gta-money">$00000000</div>
+      <div id="gta-health"><span class="heart">&#9829;</span><span id="hp-num">100</span></div>
+    </div>
+    <div class="gta-weapon"><img id="wicon" src="assets/icons/pistol.png" alt=""><div id="gta-ammo">9-36</div></div>
+  </div>
+  <!-- gta iii: mission counters (round timer + score) -->
+  <div id="gta-counters">
+    <div class="ctr"><span class="lbl">time</span><span id="ctr-time">01:15</span></div>
+    <div class="ctr"><span class="lbl">score</span><span id="ctr-score">0 - 0</span></div>
+  </div>
+
+  <!-- gta iii help box / half-life weapon selection (top left, never both) -->
+  <div id="helpbox" class="hidden"></div>
+  <div id="wsel" class="hidden"></div>
+
+  <!-- half-life centre print; gta iii big message + mission title -->
+  <div id="centerprint"></div>
+  <div id="gtabig"><div id="gtabig-main"></div><div id="gtabig-sub"></div></div>
+  <div id="gtatitle"></div>
+
+  <!-- gta iii radar -->
+  <canvas id="radar" width="200" height="200"></canvas>
+
+  <div id="spectate" class="hidden"></div>
+</div>
+
+<div id="scoreboard" class="hidden vgui">
+  <div class="vg-title"><span>akimbo</span><span class="dim" id="sb-map">snow city · first to <b id="sb-target">5</b></span></div>
+  <table id="sb-table"></table>
+</div>
+
+<!-- ============================== MAIN MENU (half-life won menu) -->
+<div id="menu" class="screen">
+  <div class="hl-logo"><span class="w1">akimb</span><span class="w2">o</span><div class="sub">1v1 · snow city</div></div>
+  <nav class="hl-menu" id="hl-menu">
+    <button data-panel="p-bot" data-desc="fight a bot on snow city. no server needed.">play vs bot</button>
+    <button data-panel="p-create" data-desc="host a 1v1 room and send the code to a friend.">create room</button>
+    <button data-panel="p-join" data-desc="join a friend's room with their 5-letter code.">join room</button>
+    <button data-panel="p-model" data-desc="pick your name and player model.">choose model</button>
+    <button data-panel="settings" data-desc="change mouse, video and sound settings.">options</button>
+    <button data-panel="help" data-desc="key bindings and how a round works.">controls</button>
+  </nav>
+  <div class="hl-desc" id="hl-desc">fight a bot on snow city. no server needed.</div>
+  <div class="hl-ver">akimbo build 1.1 · protocol 3</div>
+  <p id="menu-err" class="err"></p>
+
+  <!-- vgui panels -->
+  <div id="p-bot" class="vgui panel hidden">
+    <div class="vg-title">bot match</div>
+    <div class="vg-body">
+      <div class="vg-col">
+        <button class="vg-btn" data-key="1" data-diff="easy"><b>1</b> easy</button>
+        <button class="vg-btn" data-key="2" data-diff="normal"><b>2</b> normal</button>
+        <button class="vg-btn" data-key="3" data-diff="hard"><b>3</b> hard</button>
+        <button class="vg-btn" data-key="4" data-diff="insane"><b>4</b> insane</button>
+        <div class="vg-sep"></div>
+        <div class="vg-seg" id="seg-rounds-bot"><span>first to</span><button data-v="3">3</button><button data-v="5">5</button><button data-v="7">7</button></div>
+        <button class="vg-btn" data-key="0" data-close><b>0</b> cancel</button>
+      </div>
+      <div class="vg-info"><p>the bot spawns across the block with a bat and a colt 45, just like you. it grabs weapons, hunts you down and strafes when you shoot back.</p><p class="dim">easy reacts slowly and sprays wide.<br>insane rarely misses a head.</p></div>
+    </div>
+  </div>
+
+  <div id="p-create" class="vgui panel hidden">
+    <div class="vg-title">create room</div>
+    <div class="vg-body">
+      <div class="vg-col">
+        <div class="vg-seg" id="seg-rounds"><span>first to</span><button data-v="3">3</button><button data-v="5">5</button><button data-v="7">7</button></div>
+        <button class="vg-btn" data-key="1" id="btn-create"><b>1</b> create</button>
+        <button class="vg-btn" data-key="0" data-close><b>0</b> cancel</button>
+      </div>
+      <div class="vg-info"><p>you get a 5-letter room code. send it, or the invite link, to your opponent. the match starts when they join.</p></div>
+    </div>
+  </div>
+
+  <div id="p-join" class="vgui panel hidden">
+    <div class="vg-title">join room</div>
+    <div class="vg-body">
+      <div class="vg-col">
+        <input id="in-code" maxlength="5" placeholder="code" autocomplete="off" spellcheck="false">
+        <button class="vg-btn" data-key="1" id="btn-join"><b>1</b> join</button>
+        <button class="vg-btn" data-key="0" data-close><b>0</b> cancel</button>
+      </div>
+      <div class="vg-info"><p>type the code your friend sent you.</p></div>
+    </div>
+  </div>
+
+  <div id="p-model" class="vgui panel wide hidden">
+    <div class="vg-title">choose a model</div>
+    <div class="vg-body">
+      <div class="vg-col" id="skins"></div>
+      <div class="vg-info">
+        <label class="vg-name">name <input id="in-name" maxlength="16" placeholder="player"></label>
+        <h3 id="skin-name"></h3>
+        <p id="skin-desc"></p>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div id="lobby" class="screen hidden">
+  <div class="vgui panel">
+    <div class="vg-title">room</div>
+    <div class="vg-body col">
+      <div id="room-code" class="code">-----</div>
+      <p>send this code to your opponent. the match starts when they join.</p>
+      <div class="vg-row"><button class="vg-btn" id="btn-copy"><b>1</b> copy invite link</button><button class="vg-btn" id="btn-leave-lobby"><b>0</b> leave</button></div>
+      <p class="dim" id="lobby-status">waiting for opponent…</p>
+    </div>
+  </div>
+</div>
+
+<div id="pause" class="screen hidden">
+  <div class="hl-logo small"><span class="w1">akimb</span><span class="w2">o</span></div>
+  <nav class="hl-menu">
+    <button id="btn-resume" data-desc="return to the match.">resume game</button>
+    <button id="btn-settings2" data-desc="change mouse, video and sound settings.">options</button>
+    <button id="btn-quit" data-desc="leave this match and go back to the main menu.">disconnect</button>
+  </nav>
+  <div class="hl-desc" id="pause-code"></div>
+</div>
+
+<div id="settings" class="screen hidden overlay">
+  <div class="vgui panel wide">
+    <div class="vg-title">options</div>
+    <div class="vg-body col">
+      <div class="settings-grid">
+        <label>mouse sensitivity <input type="range" id="set-sens" min="0.2" max="4" step="0.05"><output></output></label>
+        <label>field of view <input type="range" id="set-fov" min="75" max="110" step="1"><output></output></label>
+        <label>resolution <select id="set-res"><option value="480">640 x 480</option><option value="600">800 x 600</option><option value="768">1024 x 768</option><option value="0">native</option></select></label>
+        <label>volume <input type="range" id="set-vol" min="0" max="1" step="0.05"><output></output></label>
+        <label>trails (gta iii blur) <input type="checkbox" id="set-trails"></label>
+        <label>16-bit colour (3dfx) <input type="checkbox" id="set-bits"></label>
+        <label>invert mouse <input type="checkbox" id="set-invert"></label>
+        <label class="wide">server url <input id="set-server" placeholder="(same site)"></label>
+      </div>
+      <div class="vg-row"><button class="vg-btn" id="btn-settings-done"><b>0</b> ok</button></div>
+    </div>
+  </div>
+</div>
+
+<div id="help" class="screen hidden overlay">
+  <div class="vgui panel wide">
+    <div class="vg-title">controls</div>
+    <div class="vg-body col">
+      <table class="keys">
+        <tr><td>w a s d</td><td>move</td><td>mouse 1</td><td>fire · swing · throw · place</td></tr>
+        <tr><td>space</td><td>jump (press again to bunny hop)</td><td>mouse 2</td><td>sniper scope</td></tr>
+        <tr><td>ctrl · c</td><td>duck (duck-jump onto crates)</td><td>r</td><td>reload</td></tr>
+        <tr><td>shift</td><td>walk silently</td><td>q</td><td>last weapon</td></tr>
+        <tr><td>1-4 · wheel</td><td>weapon slots</td><td>tab</td><td>scores</td></tr>
+      </table>
+      <p class="dim">you spawn with a bat and a colt 45. weapons, explosives and cash (+25 hp) spin around the block — walk over them. falling from roofs hurts. air-strafe: hold a or d and turn the same way while airborne.</p>
+      <div class="vg-row"><button class="vg-btn" id="btn-help-done"><b>0</b> back</button></div>
+    </div>
+  </div>
+</div>
+
+<div id="loading" class="screen">
+  <div class="load-art"><span class="w1">akimb</span><span class="w2">o</span></div>
+  <div class="load-bottom"><div class="load-bar"><i id="load-bar"></i></div><p id="load-text">loading…</p></div>
+</div>
+
+<script type="module" src="js/main.js"></script>
+</body>
+</html>

@@ -1,0 +1,22 @@
+{
+  "name": "akimbo",
+  "version": "1.0.0",
+  "description": "AKIMBO — 1v1 snow-city arena shooter (WebGL + WASM)",
+  "main": "server/index.js",
+  "scripts": {
+    "start": "node server/index.js",
+    "build:wasm": "sh wasm/build.sh",
+    "vendor:three": "cp node_modules/three/build/three.module.js node_modules/three/build/three.core.js public/vendor/"
+  },
+  "dependencies": {
+    "ws": "^8.23.2"
+  },
+  "type": "module",
+  "engines": {
+    "node": ">=18"
+  },
+  "devDependencies": {
+    "three": "^0.187.0"
+  },
+  "license": "MIT"
+}
