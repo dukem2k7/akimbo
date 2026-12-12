@@ -1,6 +1,6 @@
 // Period-correct output: the scene is rendered at a 1999-2001 resolution (480/600/768 lines) and
 // bilinear-upscaled, with optional 16-bit (RGB565, Voodoo-style) dithering and GTA III "trails"
-// (frame feedback motion blur). Also handles the scope mask, damage flash and the "wasted" fade.
+// (frame feedback motion blur). Also handles the scope mask, damage flash and the death fade.
 import * as THREE from 'three';
 
 export class Post {
@@ -35,7 +35,7 @@ export class Post {
         void main(){
           vec3 c = texture2D(tDiffuse, vUv).rgb;
           c = mix(c * 12.92, 1.055 * pow(max(c, 0.0), vec3(1.0 / 2.4)) - 0.055, step(0.0031308, c));
-          // GTA III wasted: drain the colour, darken
+          // death: drain the colour (gta iii style), darken
           c = mix(c, vec3(0.8, 0.1, 0.06), uDamage * 0.35 * (1.0 - uDead));
           vec2 q = vUv - 0.5;
           float edge = smoothstep(0.25, 0.75, length(q * vec2(uAspect, 1.0)) / max(1.0, uAspect * 0.6));

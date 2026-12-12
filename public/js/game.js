@@ -218,7 +218,7 @@ export class Game {
       const why = m.reason === 'time' ? 'time up — most health wins' : m.reason === 'draw' ? 'time up' : '';
       const cash = won ? 3250 : draw ? 0 : 1400;
       this.money += cash; this.hud.setMoney(this.money);
-      const delay = this.player.alive ? 0 : 3200; // let "wasted" sink in first
+      const delay = this.player.alive ? 0 : 3200; // let "you died!" sink in first
       setTimeout(() => {
         if (m.phase === 'match') {
           const a = this.scores[this.myId] || 0, b = Object.entries(this.scores).find(([k]) => +k !== this.myId)?.[1] || 0;
@@ -266,7 +266,7 @@ export class Game {
     this.deaths[m.victim] = (this.deaths[m.victim] || 0) + 1;
     if (m.victim === this.myId) {
       this.player.alive = false; this.killer = m.killer;
-      this.hud.center('wasted', '', 4.5, 'lose');
+      this.hud.center('you died!', '', 4.5, 'lose');
       this.hud.spectate(m.killer === this.myId ? (m.w === 'fall' ? 'fell to your death' : 'you killed yourself') : `killed by ${kn} · ${WEAPONS[m.w]?.name || m.w}`);
       this.spawnMyBody(head ? 'head' : DEATHS[(Math.random() * DEATHS.length) | 0]);
     } else {
@@ -516,7 +516,7 @@ export class Game {
     const vfov = scoped ? 18 : THREE.MathUtils.radToDeg(2 * Math.atan(Math.tan(THREE.MathUtils.degToRad(settings.fov) / 2) * 0.75));
     if (this.player.alive) this.player.updateCamera(dt, this.shooter.recoil * 0.6, this.shake, vfov);
     else {
-      // gta iii "wasted": third-person camera pulls up and away from your body
+      // death cam ("you died!"): gta iii-style third-person camera pulls up and away from your body
       const b = this.myBody, p = this.player.pos;
       this.player.deathT += dt;
       const t = Math.min(1, this.player.deathT / 3.5), ease = 1 - Math.pow(1 - t, 3);

@@ -1,0 +1,29 @@
+<!doctype html><html><head><meta charset="utf-8"><base href="/"><style>body{margin:0;background:#222}</style>
+<script type="importmap">{"imports":{"three":"/vendor/three.module.js"}}</script></head><body>
+<script type="module">
+import * as THREE from 'three';
+import { loadWeapons, weaponMesh } from '/js/assets.js';
+const W=['pistol','uzi','ak47','m16','shotgun','sniper','rpg','flamethrower','bat','grenade','molotov','mine'];
+await loadWeapons();
+const r=new THREE.WebGLRenderer({preserveDrawingBuffer:true}); r.setSize(1600,1200); document.body.appendChild(r.domElement);
+r.setScissorTest(true);
+const views=[];
+let i=0;
+for(const n of W){
+  const sc=new THREE.Scene(); sc.background=new THREE.Color(0x333333);
+  sc.add(new THREE.AmbientLight(0xffffff,3));
+  const m=weaponMesh(n); sc.add(m);
+  const grid=new THREE.Group();
+  for(let x=-1;x<=1.001;x+=0.05){ const g=new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(x,-1,0.5),new THREE.Vector3(x,1,0.5)]); grid.add(new THREE.Line(g,new THREE.LineBasicMaterial({color: Math.abs(x)<1e-6?0xff0000:(Math.round(x*20)%2?0x444444:0x777777)}))); }
+  for(let y=-1;y<=1.001;y+=0.05){ const g=new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(-1,y,0.5),new THREE.Vector3(1,y,0.5)]); grid.add(new THREE.Line(g,new THREE.LineBasicMaterial({color: Math.abs(y)<1e-6?0x00ff00:(Math.round(y*20)%2?0x444444:0x777777)}))); }
+  sc.add(grid);
+  const bb=new THREE.Box3().setFromObject(m); const c=bb.getCenter(new THREE.Vector3()); const sz=bb.getSize(new THREE.Vector3());
+  const half=Math.max(sz.x,sz.y)*0.6+0.03;
+  const cam=new THREE.OrthographicCamera(c.x-half*1.333,c.x+half*1.333,c.y+half,c.y-half,-5,5); cam.position.set(0,0,2); cam.lookAt(0,0,0); cam.position.set(0,0,2);
+  const col=i%4,row=Math.floor(i/4); r.setViewport(col*400,(2-row)*400,400,400); r.setScissor(col*400,(2-row)*400,400,400);
+  cam.left=c.x-half; cam.right=c.x+half; cam.updateProjectionMatrix();
+  const dot=new THREE.Mesh(new THREE.SphereGeometry(half*0.025,8,6),new THREE.MeshBasicMaterial({color:0x00ffff,depthTest:false})); dot.renderOrder=9; sc.add(dot);
+  views.push([sc,cam,col*400,(2-row)*400]); i++;
+}
+let k=0; function loop(){ for(const [sc,cam,x,y] of views){ r.setViewport(x,y,400,400); r.setScissor(x,y,400,400); r.render(sc,cam);} if(++k>40) window.DONE=true; else requestAnimationFrame(loop);} loop();
+</script></body></html>
